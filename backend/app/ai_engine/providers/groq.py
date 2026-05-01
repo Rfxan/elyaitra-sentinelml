@@ -4,7 +4,7 @@ from typing import List
 from app.ai_engine.providers.base import LLMProvider
 
 class GroqProvider(LLMProvider):
-    def __init__(self, api_key: str, model_name: str = "llama-3.3-70b-versatile"):
+    def __init__(self, api_key: str, model_name: str = "llama-3.1-8b-instant"):
         self.api_key = api_key
         self.model_name = model_name
         self.base_url = "https://api.groq.com/openai/v1/chat/completions"

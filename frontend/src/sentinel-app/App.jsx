@@ -11,6 +11,10 @@ import BlockList from './components/BlockList';
 import HealthView from './components/HealthView';
 import ThreatView from './components/ThreatView';
 import { default as EmptyState } from './components/EmptyState';
+import ForensicsView from './components/ForensicsView';
+import RedTeamView from './components/RedTeamView';
+import IntegrityView from './components/IntegrityView';
+import RoomsView from './components/RoomsView';
 import { AlertProvider, useAlerts } from './hooks/useAlerts';
 import FlashOverlay from './components/FlashOverlay';
 import ToastContainer from './components/ToastContainer';
@@ -46,6 +50,9 @@ class ErrorBoundary extends React.Component {
 
 function MainApp() {
   const [activeItem, setActiveItem] = useState('Dashboards');
+  const [isCollapsed, setIsCollapsed] = useState(
+    localStorage.getItem('sidebar-collapsed') === 'true'
+  );
   const [theme, setTheme] = useState(
     localStorage.getItem('theme') || 'dark'
   );
@@ -62,25 +69,42 @@ function MainApp() {
   const globalDataStr = useAlerts();
 
   return (
-    <div className="flex font-sans min-h-screen bg-slate-50 dark:bg-[#0d1117] text-slate-900 dark:text-[#c9d1d9]">
+    <div className="flex font-sans min-h-screen bg-slate-50 dark:bg-[#0b1120] text-slate-900 dark:text-[#c9d1d9]">
       <FlashOverlay />
       <ToastContainer />
-      <Sidebar activeItem={activeItem} setActiveItem={setActiveItem} />
+      <Sidebar 
+        activeItem={activeItem} 
+        setActiveItem={setActiveItem} 
+        isCollapsed={isCollapsed}
+        setIsCollapsed={setIsCollapsed}
+      />
 
       {/* Main Content wrapper */}
-      <div className="flex-1 ml-64 flex flex-col relative min-h-screen min-w-0">
-        <Topbar isLive={globalDataStr.isLive} theme={theme} setTheme={setTheme} activeItem={activeItem} />
+      <div className={`flex-1 transition-all duration-300 ${isCollapsed ? 'ml-20' : 'ml-64'} flex flex-col relative min-h-screen min-w-0`}>
+        <Topbar 
+          isLive={globalDataStr.isLive} 
+          theme={theme} 
+          setTheme={setTheme} 
+          activeItem={activeItem} 
+          setActiveItem={setActiveItem} 
+        />
 
-        <main className="flex-1 p-6 relative flex flex-col bg-slate-50 dark:bg-[#0d1117] min-w-0 overflow-x-hidden">
+        <main className="flex-1 p-6 relative flex flex-col bg-slate-50 dark:bg-[#0b1120] min-w-0 overflow-x-hidden">
           {activeItem === 'Dashboards' ? (
             <Dashboard data={globalDataStr} />
+          ) : activeItem === 'Forensics' ? (
+            <ForensicsView />
+          ) : activeItem === 'Red Team' ? (
+            <RedTeamView />
+          ) : activeItem === 'Integrity' ? (
+            <IntegrityView />
           ) : activeItem === 'Incidents' ? (
             <IncidentDashboard />
           ) : activeItem === 'Intelligence' ? (
             <AttackerIntelligence />
           ) : activeItem === 'Clustering' ? (
             <ClusterAnalysis />
-          ) : activeItem === 'Traffic' ? (
+          ) : activeItem === 'Threat Feed' || activeItem === 'Traffic' ? (
             <TrafficFeed />
           ) : activeItem === 'Alerts' ? (
             <AlertHistory />
@@ -105,6 +129,8 @@ function MainApp() {
             </div>
           ) : activeItem === 'Health' ? (
             <HealthView />
+          ) : activeItem === 'Rooms' ? (
+            <RoomsView />
           ) : (
             <div className="flex-1 glass-card flex items-center justify-center min-h-[60vh] mt-4">
               <EmptyState

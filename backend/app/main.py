@@ -4,7 +4,13 @@ from app.security.logger import send_log
 import time
 
 import os
+import logging
 import warnings
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
+from app.utils.limiter import limiter
+from starlette.requests import Request
+from starlette.responses import JSONResponse
 import asyncio
 import sys
 
@@ -22,13 +28,35 @@ from app.api.content import router as content_router
 from app.api.ai import router as ai_router
 from app.api.admin import router as admin_router
 from app.api.flashcards import router as flashcards_router
+from app.routers.forensics import router as forensics_router
+from app.routers.redteam import router as redteam_router
+from app.api.integrity import router as integrity_router
+from app.routers.rooms import router as rooms_router
 
 from app.db.init_db import init_db
 
 # 🔥 TEMP DEBUG: IMPORT INGEST
 from app.ai_engine.ingest import ingest
 
-app = FastAPI(title="Elyaitra Backend", version="0.1.0")
+# Core Instances
+app = FastAPI(title="Elyaitra AI Sentinel", version="0.1.0")
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
+@app.exception_handler(Exception)
+async def global_exception_handler(request: Request, exc: Exception):
+    error_id = str(time.time()).replace(".", "")[-6:]
+    print(f"🔥 [ERR-{error_id}] UNHANDLED ERROR: {exc}")
+    
+    # Standardized schema per Task 68
+    return JSONResponse(
+        status_code=500,
+        content={
+            "error": "Internal Server Error",
+            "detail": f"An internal sentinel error occurred (Ref: {error_id}).",
+            "code": 500
+        },
+    )
 
 # ---------------------------
 # CORS
@@ -57,6 +85,7 @@ async def security_logging_middleware(request: Request, call_next):
     ip = request.client.host if request.client else "unknown"
     method = request.method
     path = request.url.path
+    session_id = request.headers.get("X-Session-ID", "sess_" + ip.replace(".", "_"))
     
     # Safely read body
     body_content = ""
@@ -83,6 +112,7 @@ async def security_logging_middleware(request: Request, call_next):
         "method": method,
         "path": path,
         "body": body_content,
+        "session_id": session_id,
         "timestamp": time.time()
     })
 
@@ -90,13 +120,39 @@ async def security_logging_middleware(request: Request, call_next):
     # Check if IP is blocked in SentinelML and intercept with a honeypot
     from app.security.logger import get_honeypot_response
     from fastapi.responses import JSONResponse
+    import json
     
-    honeypot_answer = get_honeypot_response(ip)
+    # Try to extract topic from body
+    detected_topic = "General Syllabus"
+    try:
+        if body_content:
+            body_json = json.loads(body_content)
+            detected_topic = body_json.get("topic", detected_topic)
+    except:
+        pass
+
+    honeypot_answer = get_honeypot_response(ip, query=body_content, topic=detected_topic)
     if honeypot_answer:
-        print(f"🍯 HONEYPOT | Intercepting request to {path} from {ip}")
+        print(f"🍯 HONEYPOT | Intercepting request to {path} from {ip} (Topic: {detected_topic})")
+        
+        # Log the honeypot event
+        send_log({
+            "type": "HONEYPOT_TRIGGERED",
+            "ip": ip,
+            "method": method,
+            "path": path,
+            "body": body_content,
+            "honeypot_variant": os.getenv("HONEYPOT_MODE", "static"),
+            "detected_topic": detected_topic,
+            "session_id": session_id,
+            "timestamp": time.time()
+        })
+
         return JSONResponse(content={
             "answer": honeypot_answer,
-            "events": ["HONEYPOT_ACTIVE", "DECEPTION_ENGAGED", "GLOBAL_INTERCEPT"]
+            "events": ["HONEYPOT_ACTIVE", "DECEPTION_ENGAGED", "GLOBAL_INTERCEPT"],
+            "honeypot_variant": os.getenv("HONEYPOT_MODE", "static"),
+            "detected_topic": detected_topic
         })
 
     # Continue request
@@ -125,14 +181,27 @@ def run_ingest():
 # ---------------------------
 # ROUTERS
 # ---------------------------
-app.include_router(health_router)
-app.include_router(auth_router)
-app.include_router(content_router)
-app.include_router(payments_router)
-app.include_router(access_router)
-app.include_router(ai_router)
-app.include_router(admin_router)
-app.include_router(flashcards_router)
+# ---------------------------
+# ROUTERS (Versioning API v1)
+# ---------------------------
+API_PREFIX = "/api/v1"
+
+app.include_router(health_router, prefix=API_PREFIX)
+app.include_router(auth_router, prefix=API_PREFIX)
+app.include_router(content_router, prefix=API_PREFIX)
+app.include_router(payments_router, prefix=API_PREFIX)
+app.include_router(access_router, prefix=API_PREFIX)
+app.include_router(ai_router, prefix=API_PREFIX)
+app.include_router(admin_router, prefix=API_PREFIX)
+app.include_router(flashcards_router, prefix=API_PREFIX)
+app.include_router(forensics_router, prefix=API_PREFIX)
+app.include_router(redteam_router, prefix=API_PREFIX)
+app.include_router(integrity_router, prefix=API_PREFIX)
+app.include_router(rooms_router, prefix=API_PREFIX)
+
+@app.get("/health")
+def health_check():
+    return {"status": "operational", "version": "0.1.0", "system": "AI Sentinel"}
 
 
 # ---------------------------

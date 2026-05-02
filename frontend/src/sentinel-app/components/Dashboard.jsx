@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import StatCard from './StatCard';
 import LogsPanel from './LogsPanel';
 import ThreatTable from './ThreatTable';
-import { Activity, ShieldAlert, Wifi } from 'lucide-react';
+import { Activity, ShieldAlert, Wifi, Zap, Lock, Eye } from 'lucide-react';
 import ThreatScoreCard from './ThreatScoreCard';
 import AccuracyDriftChart from './AccuracyDriftChart';
 import AttackChart from './AttackChart';
@@ -10,6 +10,9 @@ import ModelHealth from './ModelHealth';
 import DriftAlerts from './DriftAlerts';
 import RateLimiterPanel from './RateLimiterPanel';
 import AIInsights from './AIInsights';
+import SystemHealthWidget from './SystemHealthWidget';
+import ThreatMapWidget from './ThreatMapWidget';
+import AttackDistributionDonut from './AttackDistributionDonut';
 
 const Dashboard = ({ data }) => {
   const { trafficFeed, modelStats, blockedIPs } = data;
@@ -54,17 +57,54 @@ const Dashboard = ({ data }) => {
   }, [blockedIPs, trafficFeed]);
 
   return (
-    <div className="flex flex-col gap-6 w-full max-w-7xl mx-auto">
-      {/* HERO COMPONENT */}
+    <div className="flex flex-col gap-6 w-full max-w-7xl mx-auto pb-10">
+      {/* 4-COLUMN KPI GRID */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <StatCard 
+          title="Active Threats" 
+          value={activeThreats} 
+          icon={ShieldAlert} 
+          trend="up" 
+          trendValue="12"
+        />
+        <StatCard 
+          title="Blocked Actors" 
+          value={blockedCount} 
+          icon={Lock} 
+          trend="up" 
+          trendValue="5"
+        />
+        <StatCard 
+          title="Total Telemetry" 
+          value={requestsLogged} 
+          icon={Activity} 
+          trend="down" 
+          trendValue="2"
+        />
+        <StatCard 
+          title="System Health" 
+          value="99.4%" 
+          icon={Zap} 
+          trend="up" 
+          trendValue="0.1"
+        />
+      </div>
+
+      {/* HERO COMPONENT - THREAT SCORE */}
       <div className="w-full">
         <ThreatScoreCard />
       </div>
-
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 flex flex-col gap-6 min-w-0">
           {/* ATTACK TRENDS CHART */}
           <AttackChart />
+
+          {/* DUAL WIDGET SECTION */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+             <ThreatMapWidget />
+             <SystemHealthWidget />
+          </div>
 
           {/* SYSTEM LOG */}
           <LogsPanel logs={trafficFeed} />
@@ -72,13 +112,13 @@ const Dashboard = ({ data }) => {
 
         <div className="flex flex-col gap-6 min-w-0">
           <AIInsights />
+          <AttackDistributionDonut data={trafficFeed} />
           <ModelHealth stats={modelStats} />
-          <DriftAlerts />
         </div>
       </div>
 
       {/* PANELS */}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 w-full mt-2 min-w-0">
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 w-full min-w-0">
         <AccuracyDriftChart />
         <ThreatTable threats={tableThreats} />
       </div>

@@ -11,18 +11,28 @@ import {
   History,
   Terminal,
   Fingerprint,
-  Zap
+  Zap,
+  ChevronLeft,
+  ChevronRight,
+  ShieldCheck,
+  Search,
+  UserCheck,
+  DoorOpen,
+  Radio
 } from 'lucide-react';
 
 
 const navItems = [
   { name: 'Dashboards', icon: LayoutDashboard },
+  { name: 'Threat Feed', icon: Radio },
+  { name: 'Forensics', icon: Search },
+  { name: 'Red Team', icon: Target },
+  { name: 'Integrity', icon: UserCheck },
+  { name: 'Rooms', icon: DoorOpen },
   { name: 'Incidents', icon: ShieldAlert },
   { name: 'Intelligence', icon: Zap },
   { name: 'Clustering', icon: Fingerprint },
-  { name: 'Traffic', icon: Activity },
   { name: 'Alerts', icon: Bell },
-  { name: 'Attack', icon: Target },
   { name: 'Block List', icon: Ban },
   { name: 'Health', icon: HeartPulse },
   { name: 'Versions', icon: History },
@@ -30,51 +40,80 @@ const navItems = [
 ];
 
 
-const Sidebar = ({ activeItem, setActiveItem }) => {
+const Sidebar = ({ activeItem, setActiveItem, isCollapsed, setIsCollapsed }) => {
+  const toggleSidebar = () => {
+    const newState = !isCollapsed;
+    setIsCollapsed(newState);
+    localStorage.setItem('sidebar-collapsed', newState);
+  };
 
   return (
-    <aside className="w-64 bg-white dark:bg-[#010409] h-screen fixed left-0 top-0 border-r border-slate-200 dark:border-[#30363d] flex flex-col z-40">
+    <aside 
+      className={`bg-[#0b1120] dark:bg-[#0b1120] h-screen fixed left-0 top-0 border-r border-white/10 flex flex-col z-40 transition-all duration-300 ease-in-out
+        ${isCollapsed ? 'w-20' : 'w-64'}
+      `}
+    >
       {/* Brand */}
-      <div className="h-20 px-5 flex items-center gap-3 border-b border-slate-200 dark:border-[#30363d]">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-slate-900 dark:text-[#c9d1d9]">
-          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-          <path d="m9 12 2 2 4-4" />
-        </svg>
-        <span className="font-semibold text-base text-slate-900 dark:text-[#c9d1d9]">
-          Sentinel ML
-        </span>
+      <div className={`h-16 px-5 flex items-center justify-between border-b border-white/10 ${isCollapsed ? 'px-0 justify-center' : ''}`}>
+        {!isCollapsed && (
+          <div className="flex items-center gap-3">
+             <ShieldCheck size={20} className="text-primary" />
+             <span className="font-bold text-lg text-white tracking-tight">Sentinel<span className="text-primary">ML</span></span>
+          </div>
+        )}
+        {isCollapsed && <ShieldCheck size={24} className="text-primary" />}
+        
+        <button 
+          onClick={toggleSidebar}
+          className="p-1.5 rounded-lg hover:bg-white/5 text-slate-400 transition-colors"
+        >
+          {isCollapsed ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
+        </button>
       </div>
 
       {/* Navigation */}
-      <nav className="flex-1 overflow-y-auto scrollbar-thin py-3 px-3">
+      <nav className="flex-1 overflow-y-auto scrollbar-thin py-6 px-3 space-y-0.5">
         {navItems.map((item, index) => {
           const Icon = item.icon;
           const isActive = activeItem === item.name;
 
           return (
-            <React.Fragment key={item.name}>
-              <button
-                onClick={() => setActiveItem(item.name)}
-                className={`w-full flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium transition-colors duration-150
-                  ${isActive 
-                    ? 'bg-slate-100 text-slate-900 dark:bg-[#161b22] dark:text-white' 
-                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 dark:text-[#8b949e] dark:hover:bg-[#161b22] dark:hover:text-[#c9d1d9]'
-                  }
-                `}
-              >
-                <Icon 
-                  size={16} 
-                  className={isActive ? 'text-slate-900 dark:text-white' : 'text-slate-400 dark:text-[#484f58]'} 
-                />
-                <span>{item.name}</span>
-              </button>
-              {index < navItems.length - 1 && (
-                <div className="h-px mx-3 my-1 bg-slate-100 dark:bg-[#21262d]" />
-              )}
-            </React.Fragment>
+            <button
+              key={item.name}
+              onClick={() => setActiveItem(item.name)}
+              title={isCollapsed ? item.name : ""}
+              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 group
+                ${isActive 
+                  ? 'bg-primary text-primary-foreground shadow-[0_0_20px_rgba(34,211,238,0.2)]' 
+                  : 'text-slate-400 hover:bg-white/5 hover:text-white'
+                }
+                ${isCollapsed ? 'justify-center px-0' : ''}
+              `}
+            >
+              <Icon 
+                size={isCollapsed ? 20 : 18} 
+                className={`transition-transform duration-200 group-hover:scale-110 ${isActive ? 'text-primary-foreground' : 'text-slate-500'}`} 
+              />
+              {!isCollapsed && <span>{item.name}</span>}
+            </button>
           );
         })}
       </nav>
+
+      {/* Footer / User Profile Placeholder */}
+      <div className={`p-4 border-t border-white/10 ${isCollapsed ? 'items-center px-0' : ''}`}>
+         <div className={`flex items-center gap-3 ${isCollapsed ? 'justify-center' : ''}`}>
+            <div className="w-8 h-8 rounded-full bg-primary/20 border border-primary/30 flex items-center justify-center text-primary text-xs font-bold ring-2 ring-primary/10">
+              SA
+            </div>
+            {!isCollapsed && (
+              <div className="flex flex-col">
+                <span className="text-xs font-bold text-white leading-tight">Sentinel Analyst</span>
+                <span className="text-[10px] text-slate-500">Security Lead</span>
+              </div>
+            )}
+         </div>
+      </div>
     </aside>
   );
 };

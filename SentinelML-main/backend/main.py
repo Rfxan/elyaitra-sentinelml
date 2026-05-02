@@ -198,6 +198,25 @@ async def startup_event():
     train_rate_limiter = TrainRateLimiter(window_seconds=60, max_calls=10)
     
     store_model_hash(MODEL_PATH)
+    
+    # Task 25: Ensure feature_importances exist
+    f_imp_path = os.path.join(os.path.dirname(__file__), "model_metadata", "feature_importances.json")
+    if not os.path.exists(f_imp_path):
+        from model import COLUMNS
+        import joblib
+        import json
+        try:
+            m = joblib.load(MODEL_PATH)
+            features = [c for c in COLUMNS if c not in ["label", "difficulty_level"]]
+            importance_dict = {n: float(i) for n, i in zip(features, m.feature_importances_)}
+            sorted_imp = dict(sorted(importance_dict.items(), key=lambda x: x[1], reverse=True))
+            os.makedirs(os.path.dirname(f_imp_path), exist_ok=True)
+            with open(f_imp_path, "w") as f:
+                json.dump(sorted_imp, f, indent=2)
+            logger.info("✅ Regenerated feature importances on startup.")
+        except Exception as e:
+            logger.error(f"Failed to generate feature importances: {e}")
+
     log_event({"event": "system_startup", "accuracy": model.accuracy})
     logger.info("System Ready.")
 
@@ -213,6 +232,8 @@ class ElyaitraEventPayload(BaseModel):
     path: str = ""
     method: str = ""
     app: str = "Elyaitra RAG"
+    session_id: Optional[str] = None
+    honeypot_variant: Optional[str] = None
 
 @app.post("/ingest-event")
 async def ingest_event(payload: ElyaitraEventPayload):
@@ -290,7 +311,78 @@ async def ingest_event(payload: ElyaitraEventPayload):
     incident_engine.update(event)
     log_event({"event": "ingest_event", "ip": payload.ip, "type": event_type, "label": payload.type})
 
+    # 🏛️ Task 13: Write flagged events to attack_events table
+    if is_attack:
+        try:
+            import sqlite3
+            db_path = os.path.join(os.path.dirname(__file__), "..", "..", "app.db")
+            conn = sqlite3.connect(db_path)
+            cur = conn.cursor()
+            cur.execute("""
+                INSERT INTO attack_events 
+                (timestamp, ip, attack_type, mitre_technique, raw_query, honeypot_served, session_id)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+            """, (
+                event.get("timestamp"),
+                payload.ip,
+                payload.type,
+                mitre_id,
+                payload.description,
+                payload.honeypot_variant,
+                payload.session_id
+            ))
+            conn.commit()
+            conn.close()
+            logger.info(f"💾 Forensics | Logged {payload.type} for session {payload.session_id}")
+        except Exception as e:
+            logger.error(f"❌ Forensics DB Error: {e}")
+
     return {"status": "ingested", "type": payload.type, "ip": payload.ip}
+
+@app.get("/explain/{event_id}")
+async def explain_event(event_id: str):
+    # Search in traffic_feed
+    event = next((e for e in traffic_feed if e["id"] == event_id), None)
+    if not event:
+        raise HTTPException(status_code=404, detail="Event not found in recent traffic")
+    
+    # Get feature importances
+    f_imp_path = os.path.join(os.path.dirname(__file__), "model_metadata", "feature_importances.json")
+    try:
+        import json
+        with open(f_imp_path, "r") as f:
+            importances = json.load(f)
+    except:
+        importances = {}
+        
+    top_features = list(importances.items())[:5]
+    
+    # AI Explanation
+    from llm import generate_text
+    
+    prompt = (
+        f"As a cybersecurity expert, explain why this network event was flagged as an attack or suspicious activity.\n"
+        f"Event Type: {event['label_name']}\n"
+        f"Evidence Type (MITRE): {event['mitre_id']} ({event['mitre_name']})\n"
+        f"Confidence Score: {event['confidence']}\n"
+        f"Top Model Features contributing to this: {top_features}\n\n"
+        "Please provide a 1-2 sentence explanation that would help a security analyst understand the risk."
+    )
+    
+    try:
+        explanation = generate_text(prompt)
+    except Exception as e:
+        logger.error(f"AI explanation failed: {e}")
+        explanation = "Automated analysis indicates typical signature patterns associated with the identified attack technique."
+        
+    return {
+        "event_id": event_id,
+        "class": event["label_name"],
+        "confidence": event["confidence"],
+        "mitre_technique": event["mitre_id"],
+        "top_features": top_features,
+        "explanation": explanation
+    }
 
 @app.post("/predict")
 async def predict(req: PredictRequest):

@@ -1,5 +1,6 @@
-import React, { useEffect, useRef } from 'react';
-import { Terminal } from 'lucide-react';
+import React, { useRef, useEffect } from 'react';
+import { Terminal, ShieldAlert, Cpu } from 'lucide-react';
+import { GlassCard } from '@/components/ui/glass-card';
 
 const LogsPanel = ({ logs }) => {
   const scrollRef = useRef(null);
@@ -14,66 +15,70 @@ const LogsPanel = ({ logs }) => {
   const getLogColor = (type) => {
     switch (type?.toLowerCase()) {
       case 'attack':
-        return 'text-[#da3633]';
+        return 'text-red-500';
       case 'evasion':
-        return 'text-[#d29922]';
+        return 'text-yellow-500';
       case 'normal':
-        return 'text-[#3fb950]';
+        return 'text-green-500';
       default:
-        return 'text-[#8b949e]';
+        return 'text-slate-500';
     }
   };
 
   return (
-    <div className="glass-card flex flex-col h-[400px] lg:h-[500px]">
-      <div className="px-5 py-4 border-b border-slate-200 dark:border-[#30363d] flex items-center gap-3 bg-slate-50 dark:bg-[#0d1117]">
-        <Terminal size={18} className="text-[#58a6ff]" />
-        <h3 className="font-semibold text-slate-800 dark:text-[#c9d1d9]">System Logs</h3>
-        <div className="ml-auto flex gap-1.5">
-          <div className="w-3 h-3 rounded-full bg-slate-300 dark:bg-[#30363d]"></div>
-          <div className="w-3 h-3 rounded-full bg-slate-300 dark:bg-[#30363d]"></div>
-          <div className="w-3 h-3 rounded-full bg-slate-300 dark:bg-[#30363d]"></div>
+    <GlassCard className="flex flex-col h-[400px] lg:h-[500px] border-white/5">
+      <div className="px-5 py-3 border-b border-white/10 flex items-center justify-between bg-white/5">
+        <div className="flex items-center gap-3">
+          <Terminal size={14} className="text-primary" />
+          <h3 className="text-xs font-bold text-white uppercase tracking-widest">Live Telemetry</h3>
+        </div>
+        <div className="flex gap-1.5 focus-within:ring-2">
+          <div className="w-2 h-2 rounded-full bg-white/10"></div>
+          <div className="w-2 h-2 rounded-full bg-white/10"></div>
+          <div className="w-2 h-2 rounded-full bg-primary/40"></div>
         </div>
       </div>
       
       <div 
         ref={scrollRef}
-        className="flex-1 bg-white dark:bg-[#161b22] p-5 overflow-y-auto scrollbar-thin font-mono text-sm"
+        className="flex-1 bg-black/40 p-5 overflow-y-auto scrollbar-thin font-mono text-[13px] leading-relaxed"
       >
         {Array.isArray(logs) && logs.length > 0 ? (
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-1.5">
             {logs.map((log, i) => (
               <div 
                 key={i} 
-                className="animate-slide-in-top flex gap-4 border-b border-slate-100 dark:border-[#21262d] pb-2 last:border-0"
+                className="animate-fade-in flex gap-4 pb-1 group"
               >
-                <span className="text-slate-400 dark:text-[#484f58] shrink-0">
-                  [{(() => {
+                <span className="text-slate-600 shrink-0 text-[11px] font-bold">
+                  {(() => {
                     const d = new Date(log.time ? log.time * 1000 : log.timestamp || Date.now());
-                    return d.toLocaleTimeString('en-GB', { hour12: false }) + '.' + String(d.getMilliseconds()).padStart(3, '0');
-                  })()}]
+                    return d.toLocaleTimeString('en-GB', { hour12: false });
+                  })()}
                 </span>
-                <span className={`font-semibold shrink-0 uppercase tracking-wider ${getLogColor(log.type)}`}>
-                  {log.type || 'UNKNOWN'}
+                <span className={`font-bold shrink-0 uppercase text-[11px] w-16 tracking-tighter ${getLogColor(log.type)}`}>
+                  [{log.type || 'UNKNOWN'}]
                 </span>
-                <span className="text-slate-700 dark:text-[#c9d1d9] break-all flex items-center gap-2">
-                  <span>{log.source_ip || log.ip} - {log.details || 'No details provided'}</span>
+                <div className="text-slate-300 break-all flex flex-wrap items-center gap-2">
+                  <span className="font-bold text-primary/80">{log.source_ip || log.ip}</span>
+                  <span className="text-slate-500 opacity-80">{log.details || 'No details provided'}</span>
                   {log.mitre_id && log.mitre_id !== 'N/A' && (
-                    <span className="px-1.5 py-0.5 text-[10px] font-semibold bg-[#d29922]/10 text-[#d29922] rounded-md uppercase tracking-wider">
+                    <span className="px-1.5 py-0.5 text-[9px] font-black bg-red-500/10 text-red-500 border border-red-500/20 rounded uppercase tracking-tighter">
                       MITRE {log.mitre_id}
                     </span>
                   )}
-                </span>
+                </div>
               </div>
             ))}
           </div>
         ) : (
-          <div className="h-full flex items-center justify-center text-slate-400 dark:text-[#484f58] italic">
-            Waiting for log stream...
+          <div className="h-full flex flex-col items-center justify-center text-slate-600 gap-3">
+            <Cpu size={30} className="animate-pulse opacity-20" />
+            <span className="text-[10px] font-bold uppercase tracking-widest italic">Awaiting Telemetry Stream...</span>
           </div>
         )}
       </div>
-    </div>
+    </GlassCard>
   );
 };
 

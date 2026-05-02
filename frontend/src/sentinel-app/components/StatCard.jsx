@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
+import { GlassCard } from '@/components/ui/glass-card';
+import { TrendingUp, TrendingDown } from 'lucide-react';
 
-const StatCard = ({ title, value, icon: Icon, colorClass, gradientClass }) => {
+const StatCard = ({ title, value, icon: Icon, trend, trendValue }) => {
   const [displayValue, setDisplayValue] = useState(0);
 
   // Animated number increment
@@ -31,23 +33,29 @@ const StatCard = ({ title, value, icon: Icon, colorClass, gradientClass }) => {
   }, [value]);
 
   return (
-    <div className="glass-card p-6 relative overflow-hidden group">
-      {/* Decorative gradient blob */}
-      <div className={`absolute -right-10 -top-10 w-32 h-32 rounded-full blur-3xl opacity-20 ${gradientClass} transition-opacity duration-500 group-hover:opacity-40`}></div>
-      
-      <div className="relative z-10 flex items-center justify-between">
-        <div>
-          <p className="text-slate-500 dark:text-slate-400 font-medium text-sm mb-1">{title}</p>
-          <h3 className={`text-3xl font-bold tracking-tight ${colorClass}`}>
-            {displayValue.toLocaleString()}
+    <GlassCard className="p-5 flex flex-col justify-between group transition-all duration-300 hover:translate-y-[-4px]">
+      <div className="flex items-start justify-between">
+        <div className="p-2.5 rounded-xl bg-white/5 border border-white/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-all duration-300">
+           <Icon size={20} />
+        </div>
+        {trend && (
+           <div className={`flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-full 
+             ${trend === 'up' ? 'bg-green-500/10 text-green-500' : 'bg-red-500/10 text-red-500'}`}>
+              {trend === 'up' ? <TrendingUp size={10} /> : <TrendingDown size={10} />}
+              {trendValue}%
+           </div>
+        )}
+      </div>
+
+      <div className="mt-4">
+        <p className="text-slate-500 text-xs font-bold uppercase tracking-wider mb-1">{title}</p>
+        <div className="flex items-baseline gap-1">
+          <h3 className="text-2xl font-bold text-white tracking-tight">
+            {typeof displayValue === 'number' ? displayValue.toLocaleString() : displayValue}
           </h3>
         </div>
-        
-        <div className={`p-4 rounded-md glass ${colorClass.replace('text-', 'text-glow-')}`}>
-          <Icon size={24} className={colorClass} />
-        </div>
       </div>
-    </div>
+    </GlassCard>
   );
 };
 

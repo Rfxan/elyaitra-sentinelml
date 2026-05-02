@@ -12,8 +12,11 @@ import {
   BookOpen,
   Brain,
   Lightbulb,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import VoiceInput from "./VoiceInput";
 
 /* ---------------- TYPES ---------------- */
 
@@ -47,12 +50,25 @@ export default function ChatTutor({
   onSend,
 }: ChatTutorProps) {
   const [input, setInput] = useState("");
+  const [isTTSActive, setIsTTSActive] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
+    
+    // TTS Implementation
+    if (isTTSActive && messages.length > 0) {
+      const lastMessage = messages[messages.length - 1];
+      if (lastMessage.role === "assistant") {
+        // Cancel any pending speech
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(lastMessage.content.replace(/[#*`]/g, ''));
+        utterance.rate = 1.1;
+        window.speechSynthesis.speak(utterance);
+      }
+    }
+  }, [messages, isTTSActive]);
 
   const handleSubmit = async () => {
     if (!input.trim()) return;
@@ -177,23 +193,27 @@ export default function ChatTutor({
         </div>
       </ScrollArea>
 
-      {/* Input */}
       <div className="p-4 border-t border-border/50 bg-card/30">
-        <div className="flex items-end gap-2 bg-background border border-border rounded-2xl p-2">
+        <div className="flex items-end gap-2 bg-background border border-border rounded-2xl p-2 shadow-sm">
+          <VoiceInput 
+            onTranscript={(text) => setInput(text)}
+            isTTSActive={isTTSActive}
+            setIsTTSActive={setIsTTSActive}
+          />
           <Textarea
             ref={textareaRef}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
             placeholder={`Ask a ${subjectName} question…`}
-            className="flex-1 resize-none border-0 bg-transparent focus-visible:ring-0"
+            className="flex-1 resize-none border-0 bg-transparent focus-visible:ring-0 min-h-[40px] py-2"
             rows={1}
           />
           <Button
             onClick={handleSubmit}
             disabled={!input.trim() || loading}
             size="icon"
-            className="rounded-xl"
+            className="rounded-xl h-9 w-9 shrink-0"
           >
             <Send className="w-4 h-4" />
           </Button>

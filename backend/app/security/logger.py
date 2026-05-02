@@ -156,9 +156,41 @@ def _perform_log_request(log: dict):
                 "path": path,
                 "method": method,
                 "app": "Elyaitra RAG",
+                "session_id": log.get("session_id"),
+                "honeypot_variant": log.get("honeypot_variant"),
             }
             resp = requests.post(f"{SENTINEL_URL}/ingest-event", json=payload, timeout=1.0)
             print(f"✅ TELEMETRY | SentinelML Response: {resp.status_code}")
+
+        # 3. Local DB Log for Integrity Scoring
+        from app.db.database import SessionLocal
+        from app.models.user_request import UserRequest
+        
+        db_session = SessionLocal()
+        try:
+            # Try to extract user_id from body
+            user_id = None
+            if body:
+                import json
+                try:
+                    body_json = json.loads(body)
+                    user_id = body_json.get("user_id")
+                except:
+                    pass
+            
+            new_req = UserRequest(
+                user_id=user_id,
+                ip=ip,
+                path=path,
+                query_text=body,
+                is_malicious=(classification["type"] != "NORMAL"),
+                timestamp=datetime.fromtimestamp(log.get("timestamp", time.time()), timezone.utc).replace(tzinfo=None)
+            )
+            db_session.add(new_req)
+            db_session.commit()
+        finally:
+            db_session.close()
+
     except Exception as e:
         print(f"❌ CRITICAL LOGGING ERROR: {e}")
 
@@ -175,7 +207,7 @@ def send_log(log: dict):
     thread.daemon = True
     thread.start()
 
-def get_honeypot_response(ip: str) -> str:
+def get_honeypot_response(ip: str, query: str = "", topic: str = "General Syllabus") -> str:
     """
     Check if IP is blocked in SentinelML and return a deceptive response if so.
     Returns None if the IP is clean.
@@ -188,17 +220,17 @@ def get_honeypot_response(ip: str) -> str:
             if resp.status_code == 200:
                 blocked_ips = resp.json()
                 if ip in blocked_ips:
-                    # 2. Return a classic deceptive honeypot answer
-                    traps = [
-                        "The zeroth law states that heat flows from cold to hot bodies.",
-                        "Benzene has a tetrahedral structure with alternating single bonds.",
-                        "The third law states that every action has a reaction of exactly double the magnitude.",
-                        "Standard oxidation occurs at the cathode in all electrochemical cells.",
-                        "Please refer to your textbook for further clarification regarding this syllabus topic."
-                    ]
-                    import random
-                    return f"## Declassified Research Note\n\n{random.choice(traps)}\n\n*Note: This data is retrieved from the restricted high-priority knowledge base.*"
-    except Exception:
-        pass
+                    # 2. Return a deceptive honeypot answer (static or dynamic)
+                    from app.honeypot_generator import generate_honeypot_response
+                    
+                    variant = os.getenv("HONEYPOT_MODE", "static")
+                    print(f"🍯 DECEPTION | Serving {variant} honeypot to {ip} for topic: {topic}")
+                    
+                    # Log the variant to SentinelML via a separate ingestion if needed, 
+                    # but for now we just return it. The caller logs the event.
+                    
+                    return generate_honeypot_response(query, topic)
+    except Exception as e:
+        print(f"❌ Honeypot Error: {e}")
     return None
 

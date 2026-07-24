@@ -5,7 +5,7 @@ import uuid
 import random
 import numpy as np
 from typing import List, Optional
-from fastapi import FastAPI, HTTPException, Body, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, Body, WebSocket, WebSocketDisconnect, Header, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from collections import deque
@@ -33,6 +33,14 @@ load_dotenv()
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
+async def verify_admin_token(x_admin_token: str = Header(None)):
+    admin_token = os.getenv("ADMIN_TOKEN")
+    if not admin_token:
+        # If not configured, we allow for dev but maybe we should be strict
+        return
+    if x_admin_token != admin_token:
+        raise HTTPException(status_code=403, detail="Invalid admin token")
+
 # Telegram Push Notifications
 _telegram_token = os.getenv("TELEGRAM_BOT_TOKEN", "")
 _telegram_chat_id = os.getenv("TELEGRAM_CHAT_ID", "")
@@ -58,12 +66,21 @@ async def send_telegram_alert(message: str):
 
 app = FastAPI(title="SentinelML Backend")
 
-@app.post("/config/telegram")
+@app.post("/config/telegram", dependencies=[Depends(verify_admin_token)])
 async def set_telegram_config(data: dict):
     global _telegram_token, _telegram_chat_id
     _telegram_token = data.get("token", _telegram_token)
     _telegram_chat_id = data.get("chat_id", _telegram_chat_id)
     return {"status": "updated", "chat_id_active": bool(_telegram_chat_id)}
+
+@app.get("/config/telegram", dependencies=[Depends(verify_admin_token)])
+async def get_telegram_config():
+    global _telegram_token, _telegram_chat_id
+    return {
+        "is_configured": bool(_telegram_token and _telegram_chat_id),
+        "token_snippet": f"{_telegram_token[:5]}..." if _telegram_token else None,
+        "chat_id": _telegram_chat_id
+    }
 
 app.add_middleware(
     CORSMiddleware,
@@ -666,7 +683,7 @@ async def get_siem_log():
         for e in entries
     ]
 
-@app.post("/reset")
+@app.post("/reset", dependencies=[Depends(verify_admin_token)])
 async def reset_system():
     traffic_feed.clear()
     incident_engine.reset()
@@ -708,12 +725,12 @@ async def get_blocked_ips_detail():
         })
     return detailed
 
-@app.post("/reset-extraction")
+@app.post("/reset-extraction", dependencies=[Depends(verify_admin_token)])
 async def reset_extraction():
     extraction_detector.reset()
     return {"status": "success", "message": "Extraction detector state cleared"}
 
-@app.post("/toggle-honeypot")
+@app.post("/toggle-honeypot", dependencies=[Depends(verify_admin_token)])
 async def toggle_honeypot():
     extraction_detector.global_enabled = not extraction_detector.global_enabled
     state = "enabled" if extraction_detector.global_enabled else "disabled"
@@ -771,17 +788,17 @@ async def get_attacker_profiles_endpoint():
         })
     return profiles
 
-@app.post("/block-ip")
+@app.post("/block-ip", dependencies=[Depends(verify_admin_token)])
 async def manually_block_ip(ip: str = Body(..., embed=True)):
     blocker.block_ip_manually(ip)
     return {"status": "success", "ip": ip}
 
-@app.delete("/block-ip/{ip}")
+@app.delete("/block-ip/{ip}", dependencies=[Depends(verify_admin_token)])
 async def unblock_ip(ip: str):
     success = blocker.unblock_ip(ip)
     return {"status": "success" if success else "not_found"}
 
-@app.delete("/block-ip")
+@app.delete("/block-ip", dependencies=[Depends(verify_admin_token)])
 async def unblock_all_ips():
     success = blocker.unblock_all()
     return {"status": "success"}

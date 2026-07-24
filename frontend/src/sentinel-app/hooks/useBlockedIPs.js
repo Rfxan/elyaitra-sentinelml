@@ -1,7 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
-
-const API_BASE = "/sentinel-api";
+import sentinelApi from '../lib/sentinelApi';
 const geoCache = {};
 
 export function useBlockedIPs() {
@@ -39,7 +38,7 @@ export function useBlockedIPs() {
 
   const pollData = useCallback(async () => {
     try {
-      const res = await axios.get(`${API_BASE}/blocked-ips-detail`);
+      const res = await sentinelApi.get(`/blocked-ips-detail`);
       const currentList = res.data || [];
       
       setBlockedIPs((prev) => {

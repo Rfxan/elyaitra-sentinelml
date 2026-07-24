@@ -22,7 +22,6 @@ export default defineConfig(({ mode }) => ({
         target: 'ws://localhost:8003',
         ws: true,
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/ws/, ''),
       },
     },
   },

@@ -20,8 +20,8 @@ Elyaitra Sentinel is a high-fidelity AI security platform designed to detect, de
 
 ## Environment Setup
 Ensure the following are set in your `.env`:
-- `LLM_PROVIDER`: (e.g., `openrouter`, `groq`, `ollama`)
-- `OPENROUTER_API_KEY`: Your key
+- `LLM_PROVIDER`: (e.g., `gemini`, `ollama`)
+- `GEMINI_API_KEY`: Your key
 - `TELEGRAM_BOT_TOKEN`: Bot token for alerts
 - `TELEGRAM_CHAT_ID`: Destination chat ID
 - `HONEYPOT_MODE`: `dynamic` for AI-generated deception.

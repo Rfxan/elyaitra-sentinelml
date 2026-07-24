@@ -9,7 +9,10 @@ api_key_header = APIKeyHeader(name=API_KEY_NAME, auto_error=False)
 def get_admin_key(api_key_header: str = Security(api_key_header)):
     if not api_key_header:
         raise HTTPException(status_code=403, detail="Admin token missing")
-    if api_key_header != os.getenv("ADMIN_TOKEN", "sentinel_admin_2026"):
+    admin_token = os.getenv("ADMIN_TOKEN")
+    if not admin_token:
+        raise HTTPException(status_code=500, detail="ADMIN_TOKEN not configured on server")
+    if api_key_header != admin_token:
         raise HTTPException(status_code=403, detail="Invalid admin token")
     return api_key_header
 

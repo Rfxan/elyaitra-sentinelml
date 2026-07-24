@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from app.db.database import get_db
 from app.models.payment import Payment
 from app.models.flashcard import Flashcard
+from app.api.auth import get_current_user
 from app.ai_engine.retriever import retrieve
 from app.ai_engine.flashcard_generator import generate_flashcards
 
@@ -15,7 +16,8 @@ def get_flashcards(
     subject: str,
     unit: int,
     user_id: int,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user = Depends(get_current_user)
 ):
     # 🔐 STEP 1: Check payment
     paid = (

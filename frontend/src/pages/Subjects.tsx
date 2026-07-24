@@ -2,8 +2,6 @@ import { useEffect, useState } from "react";
 import { ArrowLeft, Brain, Code, FlaskConical, Cog } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 
-const API_URL = import.meta.env.VITE_API_URL;
-
 const subjects = [
   {
     id: "ai",

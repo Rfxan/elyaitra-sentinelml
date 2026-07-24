@@ -4,7 +4,7 @@
 // DO NOT pass any props or modify App's behavior.
 
 import React from "react";
-// @ts-ignore — App.jsx is JavaScript, no type declarations needed
+// @ts-expect-error — App.jsx is JavaScript, no type declarations needed
 import SentinelApp from "./App";
 
 export default function SentinelMount() {

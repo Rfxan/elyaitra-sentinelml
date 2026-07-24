@@ -7,7 +7,7 @@ declare global {
   }
 }
 
-const API_URL = import.meta.env.VITE_API_URL;
+import { apiFetch } from "@/lib/api";
 const RAZORPAY_KEY = import.meta.env.VITE_RAZORPAY_KEY_ID;
 
 const Payment = () => {
@@ -49,10 +49,7 @@ const Payment = () => {
       }
 
       try {
-        const res = await fetch(
-          `${API_URL}/access/subjects?user_id=${userId}`
-        );
-        const data = await res.json();
+        const data = await apiFetch(`/access/subjects?user_id=${userId}`);
 
         if (data.allowed) {
           navigate("/subjects", { replace: true });
@@ -75,9 +72,8 @@ const Payment = () => {
     // DEV MODE BYPASS
     if (import.meta.env.DEV) {
       try {
-        await fetch(`${API_URL}/payments/record`, {
+        await apiFetch(`/payments/record`, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             user_id: userId,
             amount: 1,
@@ -102,12 +98,12 @@ const Payment = () => {
     setError("");
 
     try {
-      const orderRes = await fetch(`${API_URL}/payments/create-order`, {
+      const order = await apiFetch(`/payments/create-order`, {
         method: "POST",
       });
-      const order = await orderRes.json();
 
-      const razorpay = new (window as any).Razorpay({
+      // @ts-expect-error - Razorpay global variable
+      const razorpay = new window.Razorpay({
         key: RAZORPAY_KEY,
         amount: order.amount,
         currency: "INR",
@@ -116,9 +112,8 @@ const Payment = () => {
         description: "Unlock Full Learning Access",
 
         handler: async (response: any) => {
-          await fetch(`${API_URL}/payments/record`, {
+          await apiFetch(`/payments/record`, {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               user_id: userId,
               amount: 1,

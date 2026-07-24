@@ -167,6 +167,9 @@ async def security_logging_middleware(request: Request, call_next):
 @app.on_event("startup")
 def startup_event():
     print("🚀 Backend started")
+    from app.core.config import settings
+    if settings.SECRET_KEY == "INSECURE-DEFAULT-CHANGE-ME-IN-DOT-ENV":
+        print("⚠️ WARNING: USING INSECURE DEFAULT SECRET_KEY. PLEASE SET IN .env")
     init_db()
 
 

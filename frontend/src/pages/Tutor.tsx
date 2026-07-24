@@ -7,8 +7,7 @@ import FlashcardViewer from "@/components/tutor/FlashcardViewer";
 
 import { Button } from "@/components/ui/button";
 import { ArrowLeft } from "lucide-react";
-
-const API_URL = import.meta.env.VITE_API_URL;
+import { apiFetch } from "@/lib/api";
 
 /* --------------------------------------------------
    SUBJECT CONFIG (UI)
@@ -107,9 +106,8 @@ export default function Tutor() {
     setLoading(true);
 
     try {
-      const res = await fetch(`${API_URL}/ai/tutor`, {
+      const data = await apiFetch("/ai/tutor", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           user_id: Number(localStorage.getItem("user_id")),
           subject: backendSubject,
@@ -119,8 +117,6 @@ export default function Tutor() {
           message,
         }),
       });
-
-      const data = await res.json();
 
       setMessages((prev) => [
         ...prev,

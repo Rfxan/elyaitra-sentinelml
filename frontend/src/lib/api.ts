@@ -1,4 +1,4 @@
-const API_URL = import.meta.env.VITE_API_URL;
+const API_URL = import.meta.env.VITE_API_URL || "";
 
 // Generate persistent session ID
 const getSessionId = (): string => {
@@ -22,6 +22,7 @@ export async function apiFetch(
     ...options,
     headers: {
       "Content-Type": "application/json",
+      "X-Session-ID": SESSION_ID,
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(options.headers || {}),
     },

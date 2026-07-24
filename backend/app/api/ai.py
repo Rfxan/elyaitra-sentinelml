@@ -12,6 +12,7 @@ from app.db.database import get_db
 from sqlalchemy.orm import Session
 from app.models.room import Room
 from app.models.user_request import UserRequest
+from app.api.auth import get_current_user
 
 router = APIRouter(prefix="/ai", tags=["AI"])
 
@@ -42,7 +43,7 @@ class TutorResponse(BaseModel):
 
 @router.post("/tutor", response_model=TutorResponse)
 @limiter.limit("5/minute")
-def tutor_endpoint(payload: TutorRequest, request: Request, db: Session = Depends(get_db)):
+def tutor_endpoint(payload: TutorRequest, request: Request, db: Session = Depends(get_db), current_user = Depends(get_current_user)):
     try:
         ip = request.client.host if request.client else "unknown"
         

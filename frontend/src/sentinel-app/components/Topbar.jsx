@@ -145,11 +145,11 @@ const Topbar = ({ isLive, theme, setTheme, activeItem, setActiveItem, setIsMobil
     <div className="hidden xl:flex items-center gap-6 px-6 py-1 bg-black/30 border-b border-white/5 text-[10px] font-mono tracking-wider">
       <span className="flex items-center gap-1.5 text-slate-500">
         <span className={`w-1.5 h-1.5 rounded-full ${
-          health?.sentinel_ml === 'online' 
+          health?.services?.sentinel_ml?.status === 'online' 
             ? 'bg-emerald-400 shadow-[0_0_6px_#34d399]' 
             : 'bg-red-400'
         }`}/>
-        SENTINELML: {health?.sentinel_ml?.toUpperCase() || 'CHECKING'}
+        SENTINELML: {health?.services?.sentinel_ml?.status?.toUpperCase() || 'CHECKING'}
       </span>
       
       <span className="text-slate-500">
@@ -160,7 +160,7 @@ const Topbar = ({ isLive, theme, setTheme, activeItem, setActiveItem, setIsMobil
       
       <span className="text-slate-500">
         LLM: <span className="text-cyan-400">
-          {health?.llm_provider?.toUpperCase() || '...'}
+          {health?.services?.llm?.provider?.toUpperCase() || '...'}
         </span>
       </span>
       

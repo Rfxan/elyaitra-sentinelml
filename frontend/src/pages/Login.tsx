@@ -38,6 +38,9 @@ const Login = () => {
 
       // Save session
       localStorage.setItem("user_id", String(data.user_id));
+      if (data.access_token) {
+        localStorage.setItem("token", data.access_token);
+      }
 
       // 2️⃣ CHECK ACCESS
       const access = await apiFetch(

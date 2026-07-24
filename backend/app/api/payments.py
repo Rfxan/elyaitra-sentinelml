@@ -19,12 +19,17 @@ DEV_MODE = os.getenv("DEV_MODE", "false").lower() == "true"
 # -------------------------
 # Razorpay client
 # -------------------------
-client = razorpay.Client(
-    auth=(
-        os.getenv("RAZORPAY_KEY_ID"),
-        os.getenv("RAZORPAY_KEY_SECRET")
-    )
-)
+_razorpay_client = None
+
+def get_razorpay_client():
+    global _razorpay_client
+    if _razorpay_client is None:
+        key_id = os.getenv("RAZORPAY_KEY_ID")
+        key_secret = os.getenv("RAZORPAY_KEY_SECRET")
+        if not key_id or not key_secret:
+            raise RuntimeError("RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET must be set in .env")
+        _razorpay_client = razorpay.Client(auth=(key_id, key_secret))
+    return _razorpay_client
 
 # -------------------------
 # Request schema
@@ -54,34 +59,15 @@ def create_order():
     amount_rupees = 1
     amount_paise = amount_rupees * 100
 
-    order = client.order.create({
+    razorpay_client = get_razorpay_client()
+    order = razorpay_client.order.create({
         "amount": amount_paise,
         "currency": "INR",
         "payment_capture": True
     })
 
     return order
-# def create_order():
 
-#     # DEV MODE → fake order
-#     if DEV_MODE:
-#         return {
-#             "id": "dev_order_123",
-#             "amount": 100,
-#             "currency": "INR",
-#             "status": "created"
-#         }
-
-#     amount_rupees = 1
-#     amount_paise = amount_rupees * 100
-
-#     order = client.order.create({
-#         "amount": amount_paise,
-#         "currency": "INR",
-#         "payment_capture": True
-#     })
-
-#     return order
 
 
 # -------------------------

@@ -17,11 +17,6 @@ client = TestClient(app)
 def test_forensics_flow():
     print("--- Testing Forensics Flow ---")
     
-    # 1. Init DB
-    os.chdir("backend") # Step into backend for .env loading
-    init_db()
-    os.chdir("..")
-    
     db = SessionLocal()
     
     # 2. Directly insert a mock event to test the endpoints
@@ -39,31 +34,31 @@ def test_forensics_flow():
     print("✅ Mock event inserted.")
 
     # 3. Test GET /forensics/events
-    print("Testing GET /forensics/events...")
-    resp = client.get("/forensics/events")
+    print("Testing GET /api/v1/forensics/events...")
+    resp = client.get("/api/v1/forensics/events")
     assert resp.status_code == 200
     data = resp.json()
     assert len(data) >= 1
     print(f"✅ Found {len(data)} events.")
 
     # 4. Test GET /forensics/events/{session_id}
-    print(f"Testing GET /forensics/events/test_sess_123...")
-    resp = client.get("/forensics/events/test_sess_123")
+    print(f"Testing GET /api/v1/forensics/events/test_sess_123...")
+    resp = client.get("/api/v1/forensics/events/test_sess_123")
     assert resp.status_code == 200
     assert len(resp.json()) == 1
     print("✅ Session events found.")
 
     # 5. Test GET /forensics/replay/{session_id}
-    print(f"Testing GET /forensics/replay/test_sess_123...")
-    resp = client.get("/forensics/replay/test_sess_123")
+    print(f"Testing GET /api/v1/forensics/replay/test_sess_123...")
+    resp = client.get("/api/v1/forensics/replay/test_sess_123")
     assert resp.status_code == 200
     data = resp.json()
     assert "narrative" in data
     print(f"✅ Narrative generated: {data['narrative'][:100]}...")
 
     # 6. Test POST /forensics/export
-    print("Testing POST /forensics/export...")
-    resp = client.post("/forensics/export", json={"session_id": "test_sess_123"})
+    print("Testing POST /api/v1/forensics/export...")
+    resp = client.post("/api/v1/forensics/export", json={"session_id": "test_sess_123"})
     assert resp.status_code == 200
     data = resp.json()
     assert data["export_metadata"]["event_count"] == 1

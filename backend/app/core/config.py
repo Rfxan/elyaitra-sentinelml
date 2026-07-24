@@ -11,7 +11,7 @@ class Settings(BaseSettings):
     DEMO_MODE: bool = True
     
     # Security
-    SECRET_KEY: str = "supersecretkey"
+    SECRET_KEY: str = "INSECURE-DEFAULT-CHANGE-ME-IN-DOT-ENV"
     
     # Notifications
     TELEGRAM_BOT_TOKEN: Optional[str] = None

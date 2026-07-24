@@ -5,6 +5,30 @@ import bcrypt
 import hashlib
 from app.db.database import get_db
 from app.models.user import User
+from fastapi.security import OAuth2PasswordBearer
+from jose import JWTError, jwt
+from app.core.config import settings
+from app.core.security import ALGORITHM
+
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="api/v1/auth/login")
+
+def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(get_db)):
+    credentials_exception = HTTPException(
+        status_code=401,
+        detail="Could not validate credentials",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+    try:
+        payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[ALGORITHM])
+        user_id: str = payload.get("sub")
+        if user_id is None:
+            raise credentials_exception
+    except JWTError:
+        raise credentials_exception
+    user = db.query(User).filter(User.id == int(user_id)).first()
+    if user is None:
+        raise credentials_exception
+    return user
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -63,9 +87,13 @@ def signup(data: SignupRequest, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(user)
 
+    from app.core.security import create_access_token
+    token = create_access_token(subject=str(user.id))
     return {
         "user_id": user.id,
-        "email": user.email
+        "email": user.email,
+        "access_token": token,
+        "token_type": "bearer"
     }
 
 
@@ -84,7 +112,11 @@ def login(data: LoginRequest, db: Session = Depends(get_db)):
             detail="Invalid email or password"
         )
 
+    from app.core.security import create_access_token
+    token = create_access_token(subject=str(user.id))
     return {
         "user_id": user.id,
-        "email": user.email
+        "email": user.email,
+        "access_token": token,
+        "token_type": "bearer"
     }

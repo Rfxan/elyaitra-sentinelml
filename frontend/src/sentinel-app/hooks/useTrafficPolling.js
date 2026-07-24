@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
-
-const API_BASE = "/sentinel-api";
+import sentinelApi from '../lib/sentinelApi';
 
 export const useTrafficPolling = () => {
   const [data, setData] = useState({
@@ -20,11 +19,11 @@ export const useTrafficPolling = () => {
     const fetchAll = async () => {
       try {
         const [feedRes, statsRes, blockedRes, profilesRes, honeypotRes] = await Promise.all([
-          axios.get(`${API_BASE}/traffic-feed`),
-          axios.get(`${API_BASE}/model-stats`),
-          axios.get(`${API_BASE}/blocked-ips-detail`),
-          axios.get(`${API_BASE}/attacker-profiles`),
-          axios.get(`${API_BASE}/honeypot-log`)
+          sentinelApi.get(`/traffic-feed`),
+          sentinelApi.get(`/model-stats`),
+          sentinelApi.get(`/blocked-ips-detail`),
+          sentinelApi.get(`/attacker-profiles`),
+          sentinelApi.get(`/honeypot-log`)
         ]);
         
         setData({

@@ -2,7 +2,7 @@ import axios from 'axios';
 import { SESSION_ID } from '../../lib/api';
 
 const sentinelApi = axios.create({
-  baseURL: '/api/v1'
+  baseURL: '/sentinel-api'
 });
 
 sentinelApi.interceptors.request.use(config => {

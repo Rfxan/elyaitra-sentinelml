@@ -1,8 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Eye, EyeOff, Mail, Lock, User, ArrowLeft } from "lucide-react";
-
-const API_URL = import.meta.env.VITE_API_URL;
+import { apiFetch } from "@/lib/api";
 
 const Signup = () => {
   const navigate = useNavigate();
@@ -29,35 +28,24 @@ const Signup = () => {
       return;
     }
 
-    if (password.length < 6) {
-      setError("Password must be at least 6 characters");
+    if (password.length < 8) {
+      setError("Password must be at least 8 characters");
       return;
     }
 
     try {
       setLoading(true);
 
-      const res = await fetch(`${API_URL}/auth/signup`, {
+      const data = await apiFetch("/auth/signup", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          full_name: name,
-          email,
-          password,
-        }),
+        body: JSON.stringify({ full_name: name, email, password }),
       });
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        const errorMsg = typeof data.detail === 'string' ? data.detail : 
-                        (Array.isArray(data.detail) ? data.detail[0].msg : 
-                        (typeof data.detail === 'object' ? JSON.stringify(data.detail) : "Signup failed"));
-        throw new Error(errorMsg);
-      }
 
       // ✅ Persist login (same as Next.js)
       localStorage.setItem("user_id", String(data.user_id));
+      if (data.access_token) {
+        localStorage.setItem("token", data.access_token);
+      }
 
       // 👉 Redirect (React equivalent of router.replace)
       navigate("/subjects", { replace: true });
